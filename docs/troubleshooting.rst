@@ -175,7 +175,7 @@ keeps catching it.
 
 For a bare ``:90:``, use the source's debit or credit summary form, ``:90D:``
 or ``:90C:``. A missing file, an unsupported source type and an unknown
-encoding name are no parse errors. They raise ``OSError``, ``TypeError`` and
+encoding name are not parse errors. They raise ``OSError``, ``TypeError`` and
 ``LookupError``.
 
 Unknown markers can remain inside a preceding known value because only

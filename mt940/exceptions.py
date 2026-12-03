@@ -31,7 +31,7 @@ catching it:
 The opt-in :func:`~mt940.processors.mBank_set_transaction_code` raises
 :class:`ParseError` itself for a transaction code that is not a number.
 
-Source errors are no parse errors: an unreadable file, an unsupported source
+Source errors are not parse errors: an unreadable file, an unsupported source
 type or an unknown encoding name raises ``OSError``, ``TypeError`` or
 ``LookupError`` as before. Exceptions raised by custom tags and processors
 propagate unchanged as well.
