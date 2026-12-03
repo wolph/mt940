@@ -138,11 +138,45 @@ cases and the expected-failure test that records the page-balance limit.
 A tag raises an exception
 -------------------------
 
-A recognised tag whose text does not match its pattern raises ``RuntimeError``.
-Invalid dates can raise ``ValueError`` and invalid decimal text can raise
-``decimal.InvalidOperation``. Bare ``:90:`` raises ``AttributeError`` because
-the base summary tag has no status. Use the source's debit or credit summary
-form, ``:90D:`` or ``:90C:``.
+Statement content that the built-in tags and models cannot convert raises a
+subclass of :class:`mt940.ParseError`, which is a ``ValueError``:
+
+.. doctest::
+
+   >>> try:
+   ...     _ = mt940.parse(':60F:C260101EUR1,2,3')
+   ... except mt940.ParseError as error:
+   ...     print(f'{type(error).__name__}: {error}')
+   AmountError: Invalid amount '1,2,3'
+
+Each subclass is also an instance of the type that 5.1.3 and earlier releases
+raised for the same input, so an ``except`` clause written for those releases
+keeps catching it.
+
+.. list-table:: Parse errors
+   :header-rows: 1
+   :widths: 30 45 25
+
+   * - Exception
+     - Raised for
+     - Also an instance of
+   * - :class:`~mt940.exceptions.TagParseError`
+     - A recognised tag whose text does not match its pattern
+     - ``RuntimeError``
+   * - :class:`~mt940.exceptions.AmountError`
+     - Invalid decimal text in an amount
+     - ``decimal.InvalidOperation``
+   * - :class:`~mt940.exceptions.DateError`
+     - A date or time that is not a number or is out of range
+     - ``ValueError`` only
+   * - :class:`~mt940.exceptions.MissingStatusError`
+     - Bare ``:90:``, because the base summary tag has no status
+     - ``AttributeError``
+
+For a bare ``:90:``, use the source's debit or credit summary form, ``:90D:``
+or ``:90C:``. A missing file, an unsupported source type and an unknown
+encoding name are not parse errors. They raise ``OSError``, ``TypeError`` and
+``LookupError``.
 
 Unknown markers can remain inside a preceding known value because only
 registered markers delimit it. Compare the failing value with the tag's

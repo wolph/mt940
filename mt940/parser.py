@@ -234,9 +234,12 @@ def parse(
         OSError: Opening or reading the source fails.
         TypeError: The source type is unsupported.
         LookupError: A requested encoding name is unknown.
-        RuntimeError: A recognised tag's value does not match its pattern.
-        ValueError: A parsed date or other model value is invalid.
-        decimal.InvalidOperation: An amount cannot be converted to a decimal.
+        mt940.exceptions.ParseError: The statement content cannot be parsed.
+            The subclass names the cause, see :mod:`mt940.exceptions`. Each
+            subclass is also an instance of the type raised up to 5.1.3:
+            ``RuntimeError`` for a tag value that does not match its pattern,
+            ``decimal.InvalidOperation`` for an amount, ``ValueError`` for a
+            date and ``AttributeError`` for a bare ``:90:`` summary.
 
     Exceptions raised by custom tags, processors and file handles propagate.
     See :meth:`mt940.models.Transactions.parse` for grouping and mutation
@@ -293,9 +296,8 @@ def parse_statements(
         OSError: Opening or reading the source fails.
         TypeError: The source type is unsupported.
         LookupError: A requested encoding name is unknown.
-        RuntimeError: A recognised tag fails to parse in any block.
-        ValueError: A parsed model value is invalid.
-        decimal.InvalidOperation: A parsed amount is not a valid decimal.
+        mt940.exceptions.ParseError: The statement content of any block
+            cannot be parsed, as in :func:`parse`.
 
     Other source, tag and processor exceptions propagate as in :func:`parse`.
     No partial list is returned when a later block fails.
