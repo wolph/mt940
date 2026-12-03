@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, overload
 
 import mt940
 
-from . import processors, utils
+from . import exceptions, processors, utils
 
 # Kept at runtime: 5.0.0 exposed it as mt940.models.Processors.
 from ._types import Processors as Processors  # noqa: PLC0414, TC001
@@ -151,42 +151,63 @@ class DateTime(datetime.datetime, Model):
 
         Raises:
             KeyError: A required keyword component is absent.
-            ValueError: Numeric conversion fails or a date component is out of
-                range.
+            mt940.exceptions.DateError: Numeric conversion fails or a date
+                component is out of range. A ``ValueError``, as in 5.1.3.
             TypeError: A component or timezone has an unsupported type.
             OverflowError: Numeric components exceed the native supported
                 range.
         """
         if kwargs:
-            tzinfo = None
-            if 'tzinfo' in kwargs:
-                tzinfo = kwargs.pop('tzinfo')
-            elif 'offset' in kwargs:
-                tzinfo = FixedOffset(kwargs.pop('offset'))
-
-            year = int(kwargs['year'])
-            month = int(kwargs['month'])
-            day = int(kwargs['day'])
-            hour = int(kwargs.get('hour', 0))
-            minute = int(kwargs.get('minute', 0))
-            second = int(kwargs.get('second', 0))
-            microsecond = int(kwargs.get('microsecond', 0))
-
-            if year < _SHORT_YEAR_LIMIT:
-                year += _SHORT_YEAR_BASE
-
-            return datetime.datetime.__new__(
-                cls,
-                year,
-                month,
-                day,
-                hour,
-                minute,
-                second,
-                microsecond,
-                tzinfo=tzinfo,
-            )
+            try:
+                return cls._from_components(kwargs)
+            except ValueError as exc:
+                raise exceptions.DateError(*exc.args) from exc
         return datetime.datetime.__new__(cls, *args, **kwargs)
+
+    @classmethod
+    def _from_components(cls, components: dict[str, Any]) -> Self:
+        """Convert keyword components and construct the datetime.
+
+        Args:
+            components: The keywords of :meth:`__new__`. ``tzinfo`` and
+                ``offset`` are removed from the mapping.
+
+        Returns:
+            A new instance of the called class.
+
+        Raises:
+            ValueError: Numeric conversion fails or a component is out of
+                range. :meth:`__new__` translates it to
+                :class:`~mt940.exceptions.DateError`.
+        """
+        tzinfo = None
+        if 'tzinfo' in components:
+            tzinfo = components.pop('tzinfo')
+        elif 'offset' in components:
+            tzinfo = FixedOffset(components.pop('offset'))
+
+        year = int(components['year'])
+        month = int(components['month'])
+        day = int(components['day'])
+        hour = int(components.get('hour', 0))
+        minute = int(components.get('minute', 0))
+        second = int(components.get('second', 0))
+        microsecond = int(components.get('microsecond', 0))
+
+        if year < _SHORT_YEAR_LIMIT:
+            year += _SHORT_YEAR_BASE
+
+        return datetime.datetime.__new__(
+            cls,
+            year,
+            month,
+            day,
+            hour,
+            minute,
+            second,
+            microsecond,
+            tzinfo=tzinfo,
+        )
 
 
 class Date(datetime.date, Model):
@@ -221,8 +242,8 @@ class Date(datetime.date, Model):
 
         Raises:
             KeyError: A required keyword date component is absent.
-            ValueError: Numeric conversion fails or a component is out of
-                range.
+            mt940.exceptions.DateError: Numeric conversion fails or a
+                component is out of range. A ``ValueError``, as in 5.1.3.
             TypeError: A native argument or component has an unsupported type.
             OverflowError: A component exceeds the native supported range.
         """
@@ -300,16 +321,21 @@ class Amount(Model):
             **kwargs: Ignored parsed fields, allowing a whole tag mapping here.
 
         Raises:
-            decimal.InvalidOperation: The amount is not valid decimal text
-                under the active decimal context.
+            mt940.exceptions.AmountError: The amount is not valid decimal
+                text under the active decimal context. A
+                ``decimal.InvalidOperation``, as in 5.1.3, and a
+                ``ValueError``.
 
         Decimal arithmetic, including negation, uses the current decimal
         context.
         """
         del kwargs
-        self.amount: decimal.Decimal = decimal.Decimal(
-            amount.replace(',', '.')
-        )
+        try:
+            value: decimal.Decimal = decimal.Decimal(amount.replace(',', '.'))
+        except decimal.InvalidOperation as exc:
+            msg = f'Invalid amount {amount!r}'
+            raise exceptions.AmountError(msg) from exc
+        self.amount: decimal.Decimal = value
         self.currency: str | None = currency
 
         # C = credit, D = debit, RC = reversal of a credit (money leaves the
@@ -442,8 +468,8 @@ class Balance(Model):
         Raises:
             ValueError: A non-empty amount string is supplied without
                 ``status``.
-            decimal.InvalidOperation: The amount string is not valid decimal
-                text.
+            mt940.exceptions.AmountError: The amount string is not valid
+                decimal text.
         """
         if isinstance(amount, str) and amount:
             if status is None:
@@ -777,9 +803,13 @@ class Transactions(Sequence[Transaction]):
             Text with no recognised tag leaves existing state unchanged.
 
         Raises:
-            RuntimeError: A recognised tag's value does not match its pattern.
-            ValueError: A model date or numeric field is invalid.
-            decimal.InvalidOperation: An amount is not valid decimal text.
+            mt940.exceptions.ParseError: The statement content cannot be
+                parsed. The subclass names the cause, see
+                :mod:`mt940.exceptions`. Each subclass is also an instance of
+                the type raised up to 5.1.3: ``RuntimeError`` for a tag value
+                that does not match its pattern, ``decimal.InvalidOperation``
+                for an amount, ``ValueError`` for a date and
+                ``AttributeError`` for a bare ``:90:`` summary.
 
         Custom tag and processor exceptions propagate. Parsing is not atomic.
         Earlier results and in-place processor mutations remain after a

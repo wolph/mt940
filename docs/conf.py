@@ -166,6 +166,8 @@ def _resolve_alias(
         'mt940.parse_statements': 'mt940.parser.parse_statements',
         'mt940.JSONEncoder': 'mt940.json.JSONEncoder',
         'mt940.Options': 'mt940.options.Options',
+        'ParseError': 'mt940.exceptions.ParseError',
+        'mt940.ParseError': 'mt940.exceptions.ParseError',
         'Source': 'mt940._types.Source',
         'Processors': 'mt940._types.Processors',
         'PreProcessor': 'mt940._types.PreProcessor',

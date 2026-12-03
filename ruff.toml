@@ -54,8 +54,8 @@ ignore = [
     'invalid-function-name',
     'invalid-argument-name',
 ]
-'mt940_tests/test_parse.py' = [
-    # The pickle round-trip test deserialises its own output.
+'mt940_tests/{test_exceptions,test_parse}.py' = [
+    # The pickle round-trip tests deserialise their own output.
     'suspicious-pickle-usage',
     'suspicious-pickle-import',
 ]

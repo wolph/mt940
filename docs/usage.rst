@@ -30,6 +30,9 @@ application makes after that first parse.
    * - Preserve defaults while selecting parsing fixes
      - :class:`mt940.Options`
      - :doc:`compatibility`
+   * - Statement content that cannot be parsed
+     - :class:`mt940.ParseError`
+     - :doc:`troubleshooting`
 
 A collection returned by ``parse`` can be empty even when its metadata contains
 an account or balances. An unrecognised string can also return an empty
