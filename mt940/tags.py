@@ -129,8 +129,7 @@ class Tag:
         Raises:
             mt940.exceptions.TagParseError: The value does not match. Its
                 arguments contain a readable message, this tag instance and
-                the original value. A ``RuntimeError``, as in 5.1.3, and a
-                ``ValueError``.
+                the original value. A ``RuntimeError``, as in 5.1.3.
 
         Successful matches log captures at debug level. Failures log the raw
         value and pattern before attempting partial-match diagnostics.

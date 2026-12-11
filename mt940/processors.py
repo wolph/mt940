@@ -166,14 +166,14 @@ def mBank_set_transaction_code(
 
     Raises:
         KeyError: The tag slug is absent from ``tag_dict``.
-        mt940.exceptions.ParseError: The extracted code cannot be converted
-            to an integer. A ``ValueError``, as in 5.1.3.
+        mt940.exceptions.TransactionCodeError: The extracted code cannot be
+            converted to an integer. A ``ValueError``, as in 5.1.3.
     """
     tag_value = tag_dict[tag.slug]
     try:
         code: int = int(tag_value.split(';')[0].split(' ', 1)[0])
     except ValueError as exc:
-        raise exceptions.ParseError(*exc.args) from exc
+        raise exceptions.TransactionCodeError(*exc.args) from exc
     tag_dict['transaction_code'] = code
     return tag_dict
 

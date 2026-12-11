@@ -139,7 +139,7 @@ A tag raises an exception
 -------------------------
 
 Statement content that the built-in tags and models cannot convert raises a
-subclass of :class:`mt940.ParseError`, which is a ``ValueError``:
+subclass of :class:`mt940.ParseError`:
 
 .. doctest::
 
@@ -150,8 +150,10 @@ subclass of :class:`mt940.ParseError`, which is a ``ValueError``:
    AmountError: Invalid amount '1,2,3'
 
 Each subclass is also an instance of the type that 5.1.3 and earlier releases
-raised for the same input, so an ``except`` clause written for those releases
-keeps catching it.
+raised for the same input, and of no other built-in type, so an ``except``
+clause written for those releases catches exactly what it caught before.
+``ParseError`` itself is not a ``ValueError``: an ``except ValueError`` still
+sees only date and transaction code errors.
 
 .. list-table:: Parse errors
    :header-rows: 1
@@ -168,10 +170,14 @@ keeps catching it.
      - ``decimal.InvalidOperation``
    * - :class:`~mt940.exceptions.DateError`
      - A date or time that is not a number or is out of range
-     - ``ValueError`` only
+     - ``ValueError``
    * - :class:`~mt940.exceptions.MissingStatusError`
      - Bare ``:90:``, because the base summary tag has no status
      - ``AttributeError``
+   * - :class:`~mt940.exceptions.TransactionCodeError`
+     - An mBank transaction code that is not a number, from the opt-in
+       :func:`~mt940.processors.mBank_set_transaction_code`
+     - ``ValueError``
 
 For a bare ``:90:``, use the source's debit or credit summary form, ``:90D:``
 or ``:90C:``. A missing file, an unsupported source type and an unknown

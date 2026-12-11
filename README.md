@@ -66,9 +66,9 @@ on its tag and processors.
 - Use `json.dumps(statement, cls=mt940.JSONEncoder)` to export metadata and
   transactions. Decimal values become strings. There is no matching decoder
   that reconstructs the models.
-- Catch `mt940.ParseError` for statement content that cannot be parsed. It is
-  a `ValueError`, and each subclass is also an instance of the exception type
-  that 5.1.3 and earlier raised for the same input.
+- Catch `mt940.ParseError` for statement content that cannot be parsed. Each
+  subclass is also an instance of the exception type that 5.1.3 and earlier
+  raised for the same input, so existing `except` clauses keep working.
 
 The [usage guide](https://mt940.readthedocs.io/en/latest/usage.html) explains
 these choices. The [API reference](https://mt940.readthedocs.io/en/latest/modules.html)

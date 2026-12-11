@@ -6,8 +6,8 @@
 and date the built-in tags, models and processors reject.
 
 Each subclass also inherits from the exception type that 5.1.3 and earlier
-releases raised for the same input, so an existing ``except`` clause keeps
-catching it:
+releases raised for the same input, and from nothing else, so every existing
+``except`` clause catches exactly what it caught before:
 
 .. list-table::
    :header-rows: 1
@@ -23,13 +23,14 @@ catching it:
      - ``decimal.InvalidOperation``
    * - :class:`DateError`
      - A date or time component that is not a number or is out of range
-     - ``ValueError`` only
+     - ``ValueError``
    * - :class:`MissingStatusError`
      - A bare ``:90:`` summary, which has no debit or credit mark
      - ``AttributeError``
-
-The opt-in :func:`~mt940.processors.mBank_set_transaction_code` raises
-:class:`ParseError` itself for a transaction code that is not a number.
+   * - :class:`TransactionCodeError`
+     - An mBank transaction code that is not a number, raised by the opt-in
+       :func:`~mt940.processors.mBank_set_transaction_code`
+     - ``ValueError``
 
 Source errors are not parse errors: an unreadable file, an unsupported source
 type or an unknown encoding name raises ``OSError``, ``TypeError`` or
@@ -50,11 +51,13 @@ from __future__ import annotations
 import decimal
 
 
-class ParseError(ValueError):
+class ParseError(Exception):
     """Base class for statement content that cannot be parsed.
 
-    A ``ValueError``, so an ``except ValueError`` around a parse catches every
-    subclass. Built-in code raises a subclass wherever one names the cause.
+    Not a ``ValueError`` itself: each subclass carries the type raised for its
+    input up to 5.1.3, so an ``except ValueError`` around a parse still catches
+    only date and transaction code errors, as before. Catch ``ParseError`` to
+    handle them all.
     """
 
 
@@ -76,11 +79,12 @@ class AmountError(ParseError, decimal.InvalidOperation):
     """
 
 
-class DateError(ParseError):
+class DateError(ParseError, ValueError):
     """A date or time component is not a number or is out of range.
 
-    The arguments are those of the ``ValueError`` raised by the conversion,
-    which is available as ``__cause__``.
+    Also a ``ValueError``, the type raised before this class existed. The
+    arguments are those of the ``ValueError`` raised by the conversion, which
+    is available as ``__cause__``.
     """
 
 
@@ -92,4 +96,14 @@ class MissingStatusError(ParseError, AttributeError):  # pyright: ignore[reportU
     Raised for a bare ``:90:`` field. Also an ``AttributeError``, the type
     raised before this class existed, with ``name`` and ``obj`` set as on the
     original, which is available as ``__cause__``.
+    """
+
+
+class TransactionCodeError(ParseError, ValueError):
+    """An mBank transaction code is not a number.
+
+    Raised by the opt-in :func:`~mt940.processors.mBank_set_transaction_code`.
+    Also a ``ValueError``, the type raised before this class existed. The
+    arguments are those of the ``ValueError`` raised by the conversion, which
+    is available as ``__cause__``.
     """

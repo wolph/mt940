@@ -323,8 +323,7 @@ class Amount(Model):
         Raises:
             mt940.exceptions.AmountError: The amount is not valid decimal
                 text under the active decimal context. A
-                ``decimal.InvalidOperation``, as in 5.1.3, and a
-                ``ValueError``.
+                ``decimal.InvalidOperation``, as in 5.1.3.
 
         Decimal arithmetic, including negation, uses the current decimal
         context.

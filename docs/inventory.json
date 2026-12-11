@@ -78,7 +78,8 @@
       "mt940.exceptions.DateError",
       "mt940.exceptions.MissingStatusError",
       "mt940.exceptions.ParseError",
-      "mt940.exceptions.TagParseError"
+      "mt940.exceptions.TagParseError",
+      "mt940.exceptions.TransactionCodeError"
     ]
   },
   "mt940.json": {

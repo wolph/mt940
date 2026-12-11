@@ -99,45 +99,74 @@ def test_parse_error_is_exported() -> None:
     assert 'exceptions' in mt940.__all__
 
 
+#: Every built-in type in the hierarchy that an ``except`` clause could name.
+_CATCHABLE: tuple[type[Exception], ...] = (
+    ValueError,
+    RuntimeError,
+    ArithmeticError,
+    decimal.DecimalException,
+    decimal.InvalidOperation,
+    AttributeError,
+)
+
+
 @pytest.mark.parametrize(
-    ('error', 'bases'),
+    ('error', 'legacy'),
     [
-        (mt940.exceptions.ParseError, {ValueError}),
-        (
-            mt940.exceptions.TagParseError,
-            {mt940.exceptions.ParseError, RuntimeError},
-        ),
+        (mt940.exceptions.ParseError, set[type[Exception]]()),
+        (mt940.exceptions.TagParseError, {RuntimeError}),
         (
             mt940.exceptions.AmountError,
             {
-                mt940.exceptions.ParseError,
                 decimal.InvalidOperation,
                 decimal.DecimalException,
                 ArithmeticError,
             },
         ),
-        (mt940.exceptions.DateError, {mt940.exceptions.ParseError}),
-        (
-            mt940.exceptions.MissingStatusError,
-            {mt940.exceptions.ParseError, AttributeError},
-        ),
+        (mt940.exceptions.DateError, {ValueError}),
+        (mt940.exceptions.MissingStatusError, {AttributeError}),
+        (mt940.exceptions.TransactionCodeError, {ValueError}),
     ],
 )
-def test_hierarchy(error: type[Exception], bases: set[type]) -> None:
-    assert issubclass(error, ValueError)
-    assert bases <= set(error.__mro__)
+def test_hierarchy_adds_no_builtin_type(
+    error: type[Exception], legacy: set[type[Exception]]
+) -> None:
+    # Each class is exactly as catchable as the type 5.1.3 raised, so no
+    # existing ``except`` clause starts or stops matching it.
+    assert issubclass(error, mt940.ParseError)
+    assert {base for base in _CATCHABLE if issubclass(error, base)} == legacy
 
 
-@pytest.mark.parametrize(
-    'legacy', [ValueError, decimal.InvalidOperation, ArithmeticError]
-)
+@pytest.mark.parametrize('legacy', [decimal.InvalidOperation, ArithmeticError])
 def test_letter_in_amount_is_caught_by(legacy: type[Exception]) -> None:
-    # 5.1.3 raised a bare decimal.InvalidOperation here, which an
-    # ``except ValueError`` around the parse did not catch.
     with pytest.raises(legacy) as caught:
         _ = mt940.parse(_LETTER_IN_AMOUNT)
     assert type(caught.value) is mt940.exceptions.AmountError
     assert isinstance(caught.value.__cause__, decimal.InvalidOperation)
+
+
+@pytest.mark.parametrize(('data', 'error', 'legacy'), _MALFORMED_PARAMS)
+def test_except_chain_takes_the_5_1_3_branch(
+    data: str,
+    error: type[mt940.ParseError],
+    legacy: type[Exception],
+) -> None:
+    # Clauses in the order the 5.1.3 docstring of parse listed the types, as
+    # callers copy them: ValueError before InvalidOperation and
+    # AttributeError. Each failure must still land in its 5.1.3 clause.
+    del error
+    branch: type[Exception] | None = None
+    try:
+        _ = mt940.parse(data)
+    except RuntimeError:
+        branch = RuntimeError
+    except ValueError:
+        branch = ValueError
+    except decimal.InvalidOperation:
+        branch = decimal.InvalidOperation
+    except AttributeError:
+        branch = AttributeError
+    assert branch is legacy
 
 
 @pytest.mark.parametrize(('data', 'error', 'legacy'), _MALFORMED_PARAMS)
@@ -243,7 +272,7 @@ def test_mbank_transaction_code_that_is_not_a_number() -> None:
                 ]
             },
         )
-    assert type(caught.value) is mt940.ParseError
+    assert type(caught.value) is mt940.exceptions.TransactionCodeError
     assert type(caught.value.__cause__) is ValueError
     assert caught.value.args == caught.value.__cause__.args
 
@@ -269,6 +298,7 @@ def test_missing_status_error_describes_the_attribute() -> None:
         mt940.exceptions.AmountError('message'),
         mt940.exceptions.DateError('message'),
         mt940.exceptions.MissingStatusError('message'),
+        mt940.exceptions.TransactionCodeError('message'),
     ],
     ids=lambda error: type(error).__name__,
 )
