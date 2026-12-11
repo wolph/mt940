@@ -78,7 +78,12 @@ exclude-newer = '14 days'
 # soupsieve 4.1.1 (2026-11-14) fixes CVE-2026-126190 in the docs dependency
 # chain (furo, beautifulsoup4). It is only days old, so it gets a fixed
 # cutoff just after its upload. Drop it after 2026-11-28.
-exclude-newer-package = { certifi = '7 days', filelock = '7 days', soupsieve = '2026-11-15T00:00:00Z' }
+# types-pyyaml 6.0.12.20261122 and later import _typeshed.FloatInt, which the
+# typeshed bundled with pyright 1.1.414 and basedpyright 1.40.2 does not have,
+# so yaml.dump turns partially unknown and both strict checks fail. The cutoff
+# keeps 6.0.12.20261113. Drop it once both checkers ship a typeshed with
+# FloatInt.
+exclude-newer-package = { certifi = '7 days', filelock = '7 days', soupsieve = '2026-11-15T00:00:00Z', types-pyyaml = '2026-11-21T00:00:00Z' }
 
 [tool.uv.build-backend]
 # The distribution name (mt-940) normalizes to `mt_940`, but the import
