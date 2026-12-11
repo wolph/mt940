@@ -15,7 +15,6 @@ from typing import Any, ClassVar
 
 import mt940
 import pytest
-from mt940 import exceptions
 
 # Minimal valid MT940 statement to wrap single-tag test values in.
 _PREAMBLE = ':20:REF\n:25:ACC\n:28C:1\n'
@@ -34,57 +33,57 @@ _LETTER_IN_AMOUNT = (
 _MALFORMED: dict[str, tuple[str, type[mt940.ParseError], type[Exception]]] = {
     'letter in the opening balance amount': (
         _LETTER_IN_AMOUNT,
-        exceptions.AmountError,
+        mt940.exceptions.AmountError,
         decimal.InvalidOperation,
     ),
     'empty closing balance amount': (
         _HEADER + ':62F:C231229EUR\n',
-        exceptions.AmountError,
+        mt940.exceptions.AmountError,
         decimal.InvalidOperation,
     ),
     'two decimal commas in a transaction amount': (
         _HEADER + ':61:2312290101C1,2,3NTRFREF//BANK\n' + _FOOTER,
-        exceptions.AmountError,
+        mt940.exceptions.AmountError,
         decimal.InvalidOperation,
     ),
     'empty floor limit amount': (
         _PREAMBLE + ':34F:EURD\n',
-        exceptions.AmountError,
+        mt940.exceptions.AmountError,
         decimal.InvalidOperation,
     ),
     'two decimal commas in a credit summary': (
         _HEADER + ':90C:1EUR1,2,3\n',
-        exceptions.AmountError,
+        mt940.exceptions.AmountError,
         decimal.InvalidOperation,
     ),
     'statement number without digits': (
         _PREAMBLE.replace(':28C:1', ':28C:X'),
-        exceptions.TagParseError,
+        mt940.exceptions.TagParseError,
         RuntimeError,
     ),
     'truncated transaction line': (
         _HEADER + ':61:2312\n' + _FOOTER,
-        exceptions.TagParseError,
+        mt940.exceptions.TagParseError,
         RuntimeError,
     ),
     'month 13 in the opening balance': (
         _PREAMBLE + ':60F:C231329EUR0,00\n',
-        exceptions.DateError,
+        mt940.exceptions.DateError,
         ValueError,
     ),
     'entry date 30 February': (
         _HEADER + ':61:2312290230C10,00NTRFREF//BANK\n' + _FOOTER,
-        exceptions.DateError,
+        mt940.exceptions.DateError,
         ValueError,
     ),
     'hour 25 in the creation time': (
         _HEADER + ':13D:2312292500+0100\n',
-        exceptions.DateError,
+        mt940.exceptions.DateError,
         ValueError,
     ),
     'summary without a debit or credit mark': (
         _HEADER + ':90:1EUR1,00\n',
-        exceptions.MissingStatusError,
+        mt940.exceptions.MissingStatusError,
         AttributeError,
     ),
 }
@@ -95,7 +94,7 @@ _MALFORMED_PARAMS = [
 
 
 def test_parse_error_is_exported() -> None:
-    assert mt940.ParseError is exceptions.ParseError
+    assert mt940.ParseError is mt940.exceptions.ParseError
     assert 'ParseError' in mt940.__all__
     assert 'exceptions' in mt940.__all__
 
@@ -103,21 +102,24 @@ def test_parse_error_is_exported() -> None:
 @pytest.mark.parametrize(
     ('error', 'bases'),
     [
-        (exceptions.ParseError, {ValueError}),
-        (exceptions.TagParseError, {exceptions.ParseError, RuntimeError}),
+        (mt940.exceptions.ParseError, {ValueError}),
         (
-            exceptions.AmountError,
+            mt940.exceptions.TagParseError,
+            {mt940.exceptions.ParseError, RuntimeError},
+        ),
+        (
+            mt940.exceptions.AmountError,
             {
-                exceptions.ParseError,
+                mt940.exceptions.ParseError,
                 decimal.InvalidOperation,
                 decimal.DecimalException,
                 ArithmeticError,
             },
         ),
-        (exceptions.DateError, {exceptions.ParseError}),
+        (mt940.exceptions.DateError, {mt940.exceptions.ParseError}),
         (
-            exceptions.MissingStatusError,
-            {exceptions.ParseError, AttributeError},
+            mt940.exceptions.MissingStatusError,
+            {mt940.exceptions.ParseError, AttributeError},
         ),
     ],
 )
@@ -134,7 +136,7 @@ def test_letter_in_amount_is_caught_by(legacy: type[Exception]) -> None:
     # ``except ValueError`` around the parse did not catch.
     with pytest.raises(legacy) as caught:
         _ = mt940.parse(_LETTER_IN_AMOUNT)
-    assert type(caught.value) is exceptions.AmountError
+    assert type(caught.value) is mt940.exceptions.AmountError
     assert isinstance(caught.value.__cause__, decimal.InvalidOperation)
 
 
@@ -191,12 +193,14 @@ def test_tag_parse_error_keeps_the_runtime_error_arguments() -> None:
 
 
 def test_amount_error_names_the_amount() -> None:
-    with pytest.raises(exceptions.AmountError, match="Invalid amount '1,2,3'"):
+    with pytest.raises(
+        mt940.exceptions.AmountError, match="Invalid amount '1,2,3'"
+    ):
         _ = mt940.models.Amount('1,2,3', 'C', 'EUR')
 
 
 def test_date_error_keeps_the_message_of_its_cause() -> None:
-    with pytest.raises(exceptions.DateError) as caught:
+    with pytest.raises(mt940.exceptions.DateError) as caught:
         _ = mt940.models.Date(year='23', month='13', day='01')
     cause = caught.value.__cause__
     assert type(cause) is ValueError
@@ -205,9 +209,9 @@ def test_date_error_keeps_the_message_of_its_cause() -> None:
 
 
 def test_date_error_from_a_component_that_is_not_a_number() -> None:
-    with pytest.raises(exceptions.DateError, match='invalid literal'):
+    with pytest.raises(mt940.exceptions.DateError, match='invalid literal'):
         _ = mt940.models.DateTime(year='23', month='xx', day='01')
-    with pytest.raises(exceptions.DateError, match='invalid literal'):
+    with pytest.raises(mt940.exceptions.DateError, match='invalid literal'):
         _ = mt940.models.DateTime(year='23', month='01', day='01', offset='xx')
 
 
@@ -248,7 +252,7 @@ def test_missing_status_error_describes_the_attribute() -> None:
     with pytest.raises(AttributeError) as caught:
         _ = mt940.parse(_HEADER + ':90:1EUR1,00\n')
     error = caught.value
-    assert type(error) is exceptions.MissingStatusError
+    assert type(error) is mt940.exceptions.MissingStatusError
     assert error.name == 'status'
     assert error.obj is mt940.tags.Tags.SUM_ENTRIES.value
     assert str(error).startswith(
@@ -260,11 +264,11 @@ def test_missing_status_error_describes_the_attribute() -> None:
 @pytest.mark.parametrize(
     'error',
     [
-        exceptions.ParseError('message'),
-        exceptions.TagParseError('message', 61, 'value'),
-        exceptions.AmountError('message'),
-        exceptions.DateError('message'),
-        exceptions.MissingStatusError('message'),
+        mt940.exceptions.ParseError('message'),
+        mt940.exceptions.TagParseError('message', 61, 'value'),
+        mt940.exceptions.AmountError('message'),
+        mt940.exceptions.DateError('message'),
+        mt940.exceptions.MissingStatusError('message'),
     ],
     ids=lambda error: type(error).__name__,
 )
