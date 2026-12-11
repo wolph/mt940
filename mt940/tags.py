@@ -949,11 +949,20 @@ class SumEntries(Tag):
                 define ``status``.
             mt940.exceptions.AmountError: The amount cannot be converted to a
                 decimal.
+            AttributeError: A subclass's own ``status`` lookup fails for
+                another reason. It propagates unchanged.
         """
         data = super().__call__(transactions, value)
         try:
             data['status'] = self.status
         except AttributeError as exc:
+            # Only a class without any ``status`` is the bare :90: case. When
+            # a subclass defines one, the AttributeError comes from its own
+            # lookup, a custom tag error that propagates unchanged. The name
+            # and obj of the error cannot tell the two apart, because Python
+            # fills them in for any AttributeError that leaves the lookup.
+            if hasattr(type(self), 'status'):
+                raise
             msg = (
                 f'{exc}: a :90: summary needs the D or C suffix of :90D: or '
                 ':90C: to sign its amount'

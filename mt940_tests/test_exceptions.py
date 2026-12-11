@@ -307,6 +307,30 @@ def test_custom_tag_errors_propagate_unchanged() -> None:
     assert caught.value.args == ("_RaisingTag rejects '1'",)
 
 
+def _failing_status(tag: mt940.tags.SumEntries) -> str:
+    del tag
+    msg = 'status lookup failed'
+    raise AttributeError(msg)
+
+
+def test_custom_sum_entries_attribute_error_propagates_unchanged() -> None:
+    # Only the missing ``status`` of the base class is a parse error. An
+    # AttributeError a subclass's own ``status`` raises is a custom tag
+    # error. The subclass is built with type() because SumEntries declares
+    # ``status`` as a ClassVar, which a property cannot override statically.
+    sum_with_failing_status = type(
+        '_SumWithFailingStatus',
+        (mt940.tags.SumEntries,),
+        {'status': property(_failing_status)},
+    )
+    with pytest.raises(AttributeError) as caught:
+        _ = mt940.models.Transactions(
+            tags={'90': sum_with_failing_status()}
+        ).parse(':90:5EUR10,00')
+    assert type(caught.value) is AttributeError
+    assert caught.value.args == ('status lookup failed',)
+
+
 def test_custom_processor_errors_propagate_unchanged() -> None:
     with pytest.raises(KeyError) as caught:
         _ = mt940.parse(
