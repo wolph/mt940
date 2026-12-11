@@ -32,10 +32,11 @@ def generate(package: Path, destination: Path) -> None:
                 '* :func:`mt940.parser.parse`\n'
                 '* :func:`mt940.parser.parse_statements`\n'
                 '* :class:`mt940.options.Options`\n'
-                '* :class:`mt940.json.JSONEncoder`\n\n'
+                '* :class:`mt940.json.JSONEncoder`\n'
+                '* :class:`mt940.exceptions.ParseError`\n\n'
                 'Import these directly from ``mt940``. The module exports\n'
-                '``models``, ``parser``, ``processors``, ``tags``,\n'
-                '``utils``, '
+                '``exceptions``, ``models``, ``parser``, ``processors``,\n'
+                '``tags``, ``utils``, '
                 '``json`` and ``__version__``.\n'
             )
         else:

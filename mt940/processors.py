@@ -35,6 +35,8 @@ import functools
 import re
 from typing import TYPE_CHECKING, Any
 
+from . import exceptions
+
 # Runtime re-exports: 5.0.0 exposed the processor protocols here.
 from ._types import PostProcessor, PreProcessor  # noqa: TC001
 from .options import Options
@@ -164,12 +166,15 @@ def mBank_set_transaction_code(
 
     Raises:
         KeyError: The tag slug is absent from ``tag_dict``.
-        ValueError: The extracted code cannot be converted to an integer.
+        mt940.exceptions.ParseError: The extracted code cannot be converted
+            to an integer. A ``ValueError``, as in 5.1.3.
     """
     tag_value = tag_dict[tag.slug]
-    tag_dict['transaction_code'] = int(
-        tag_value.split(';')[0].split(' ', 1)[0]
-    )
+    try:
+        code: int = int(tag_value.split(';')[0].split(' ', 1)[0])
+    except ValueError as exc:
+        raise exceptions.ParseError(*exc.args) from exc
+    tag_dict['transaction_code'] = code
     return tag_dict
 
 

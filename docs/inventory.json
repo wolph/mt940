@@ -6,12 +6,14 @@
       "usage.html"
     ],
     "tests": [
-      "mt940_tests/test_parse.py"
+      "mt940_tests/test_parse.py",
+      "mt940_tests/test_exceptions.py"
     ],
     "symbols": [
       "mt940",
       "mt940.JSONEncoder",
       "mt940.Options",
+      "mt940.ParseError",
       "mt940.__all__",
       "mt940.__version__",
       "mt940.parse",
@@ -59,6 +61,24 @@
       "mt940._types.Processors",
       "mt940._types.Source",
       "mt940._types.TagDict"
+    ]
+  },
+  "mt940.exceptions": {
+    "reference": "mt940.exceptions.html",
+    "guides": [
+      "troubleshooting.html",
+      "usage.html"
+    ],
+    "tests": [
+      "mt940_tests/test_exceptions.py"
+    ],
+    "symbols": [
+      "mt940.exceptions",
+      "mt940.exceptions.AmountError",
+      "mt940.exceptions.DateError",
+      "mt940.exceptions.MissingStatusError",
+      "mt940.exceptions.ParseError",
+      "mt940.exceptions.TagParseError"
     ]
   },
   "mt940.json": {
@@ -112,6 +132,7 @@
       "mt940.models.Date.__new__",
       "mt940.models.DateTime",
       "mt940.models.DateTime.__new__",
+      "mt940.models.DateTime._from_components",
       "mt940.models.FixedOffset",
       "mt940.models.FixedOffset.__init__",
       "mt940.models.FixedOffset._name",
@@ -163,6 +184,7 @@
       "mt940.models._MISSING",
       "mt940.models._SHORT_YEAR_BASE",
       "mt940.models._SHORT_YEAR_LIMIT",
+      "mt940.models.exceptions",
       "mt940.models.processors",
       "mt940.models.utils"
     ]
@@ -246,6 +268,7 @@
       "mt940.processors.add_currency_pre_processor._add_currency_pre_processor",
       "mt940.processors.date_cleanup_post_processor",
       "mt940.processors.date_fixup_pre_processor",
+      "mt940.processors.exceptions",
       "mt940.processors.iph_id_re",
       "mt940.processors.mBank_set_iph_id",
       "mt940.processors.mBank_set_tnr",
@@ -383,6 +406,7 @@
       "mt940.tags._LEGACY_DETAILS_RE",
       "mt940.tags._YEAR_BOUNDARY_DAYS",
       "mt940.tags._options_of",
+      "mt940.tags.exceptions",
       "mt940.tags.logger",
       "mt940.tags.models"
     ]

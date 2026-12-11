@@ -126,7 +126,8 @@ collection's ``data``, and *transaction* means the current transaction's
    * - ``90``
      - ``sum_entries``
      - statement
-     - The registered base class lacks ``status`` and raises ``AttributeError``
+     - The registered base class lacks ``status`` and raises
+       :class:`~mt940.exceptions.MissingStatusError`, an ``AttributeError``,
        on conversion. Use ``90D`` or ``90C``.
 
 For debit and credit summaries, ``SumAmount.number`` remains the captured

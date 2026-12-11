@@ -4,7 +4,8 @@ The high-level entry point is :func:`parse`, which accepts a filename, a file
 handle, or raw ``str``/``bytes`` and returns a
 :class:`~mt940.models.Transactions` collection you can iterate over. Use
 :func:`parse_statements` for files that concatenate several statements, and
-:class:`JSONEncoder` to serialise the result to JSON.
+:class:`JSONEncoder` to serialise the result to JSON. Statement content that
+cannot be parsed raises :class:`ParseError`.
 
 Example:
     >>> import mt940
@@ -24,8 +25,9 @@ Example:
     <500.00 EUR>
 """
 
-from . import json, models, parser, processors, tags, utils
+from . import exceptions, json, models, parser, processors, tags, utils
 from .__about__ import __version__
+from .exceptions import ParseError
 from .json import JSONEncoder
 from .options import Options
 from .parser import parse, parse_statements
@@ -34,7 +36,9 @@ from .parser import parse, parse_statements
 __all__ = [
     'JSONEncoder',
     'Options',
+    'ParseError',
     '__version__',
+    'exceptions',
     'json',
     'models',
     'parse',

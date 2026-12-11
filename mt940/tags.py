@@ -24,7 +24,7 @@ import re
 import typing
 from typing import TYPE_CHECKING, ClassVar
 
-from . import models
+from . import exceptions, models
 from .options import Options
 
 if TYPE_CHECKING:
@@ -127,8 +127,10 @@ class Tag:
             or decimal amounts.
 
         Raises:
-            RuntimeError: The value does not match. Its arguments contain a
-                readable message, this tag instance and the original value.
+            mt940.exceptions.TagParseError: The value does not match. Its
+                arguments contain a readable message, this tag instance and
+                the original value. A ``RuntimeError``, as in 5.1.3, and a
+                ``ValueError``.
 
         Successful matches log captures at debug level. Failures log the raw
         value and pattern before attempting partial-match diagnostics.
@@ -154,7 +156,7 @@ class Tag:
         )
         self._debug_partial_match(value)
         msg = f'Unable to parse {self!r} from {value!r}'
-        raise RuntimeError(msg, self, value)
+        raise exceptions.TagParseError(msg, self, value)
 
     def _debug_partial_match(self, value: str) -> None:
         """Log which individual pattern lines consume parts of a failed value.
@@ -174,7 +176,7 @@ class Tag:
             except re.error:
                 # Single lines of a pattern with multi-line groups are not
                 # valid patterns on their own. Skip them instead of masking
-                # the RuntimeError raised by `parse`.
+                # the TagParseError raised by `parse`.
                 self.logger.info('cannot compile fragment %r', pattern)
                 continue
             if match:
@@ -292,8 +294,8 @@ class DateTimeIndication(Tag):
             replaced there by the representation consumed by ``DateTime``.
 
         Raises:
-            ValueError: A date component is invalid or outside its supported
-                range.
+            mt940.exceptions.DateError: A date component is invalid or outside
+                its supported range.
         """
         data = super().__call__(transactions, value)
         # Drop the raw groups so they are not passed on when the offset is
@@ -411,7 +413,8 @@ class FloorLimitIndicator(Tag):
             lowercase status even when lowercase signing is disabled.
 
         Raises:
-            decimal.InvalidOperation: The captured amount is empty or invalid.
+            mt940.exceptions.AmountError: The captured amount is empty or
+                invalid.
         """
         data = typing.cast(
             'dict[str, str | None]',
@@ -568,8 +571,8 @@ class BalanceBase(Tag):
             remain in the source mapping.
 
         Raises:
-            ValueError: The calendar date is invalid.
-            decimal.InvalidOperation: The amount cannot be converted to a
+            mt940.exceptions.DateError: The calendar date is invalid.
+            mt940.exceptions.AmountError: The amount cannot be converted to a
                 decimal.
         """
         data = super().__call__(transactions, value)
@@ -668,9 +671,9 @@ class Statement(Tag):
             entry-date keys refer to the same resolved model.
 
         Raises:
-            ValueError: The value date or initial same-year entry date is
-                invalid.
-            decimal.InvalidOperation: The amount text is invalid.
+            mt940.exceptions.DateError: The value date or initial same-year
+                entry date is invalid.
+            mt940.exceptions.AmountError: The amount text is invalid.
 
         The initial entry date is validated before its year can be corrected.
         """
@@ -882,7 +885,8 @@ class TransactionDetails(Tag):
             subclass groups are preserved.
 
         Raises:
-            RuntimeError: A custom pattern does not match the value.
+            mt940.exceptions.TagParseError: A custom pattern does not match
+                the value.
             KeyError: A capped pattern result lacks ``transaction_details``.
         """
         data = super().parse(transactions, value)
@@ -908,8 +912,9 @@ class SumEntries(Tag):
 
     The bare base class remains registered for compatibility, but it has no
     ``status`` value. Converting a bare ``:90:`` therefore raises
-    ``AttributeError``. Use a suffixed debit or credit summary, or a custom
-    subclass that supplies a status.
+    :class:`~mt940.exceptions.MissingStatusError`, which is also the
+    ``AttributeError`` raised up to 5.1.3. Use a suffixed debit or credit
+    summary, or a custom subclass that supplies a status.
     """
 
     #: Registry ID for :class:`SumEntries`.
@@ -940,12 +945,23 @@ class SumEntries(Tag):
             class's ``status`` field.
 
         Raises:
-            AttributeError: The concrete class does not define ``status``.
-            decimal.InvalidOperation: The amount cannot be converted to a
+            mt940.exceptions.MissingStatusError: The concrete class does not
+                define ``status``.
+            mt940.exceptions.AmountError: The amount cannot be converted to a
                 decimal.
         """
         data = super().__call__(transactions, value)
-        data['status'] = self.status
+        try:
+            data['status'] = self.status
+        except AttributeError as exc:
+            msg = (
+                f'{exc}: a :90: summary needs the D or C suffix of :90D: or '
+                ':90C: to sign its amount'
+            )
+            error = exceptions.MissingStatusError(msg)
+            error.name = exc.name
+            error.obj = exc.obj
+            raise error from exc
         return {
             self.slug: models.SumAmount(
                 **data, options=_options_of(transactions)
