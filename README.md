@@ -109,7 +109,7 @@ uv run tox
 The checks include the Python test matrix and combined coverage, five type
 checkers (mypy, basedpyright, pyright, pyrefly and ty), Ruff, documentation,
 spelling, repository configuration, workflow security and dependency audits.
-See [CONTRIBUTING.rst](https://github.com/WoLpH/mt940/blob/develop/CONTRIBUTING.rst)
+See [CONTRIBUTING.md](https://github.com/WoLpH/mt940/blob/develop/CONTRIBUTING.md)
 for focused commands and fixture requirements. The runnable `examples/`
 package uses fictional data and includes recorded outputs checked by pytest.
 
