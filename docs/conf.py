@@ -40,6 +40,7 @@ extensions: list[str] = [
     'sphinx.ext.viewcode',
     'sphinx.ext.intersphinx',
     'sphinx.ext.doctest',
+    'myst_parser',
 ]
 # Only owned Python modules have useful source pages. Following re-exports
 # can leave source-index links to compiled modules such as _abc and builtins.
