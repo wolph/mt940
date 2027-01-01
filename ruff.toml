@@ -50,7 +50,7 @@ ignore = [
     'magic-value-comparison',
     'D1',
     'private-member-access',
-    'import-private-name',    # documentation checks exercise docs._tools
+    'import-private-name',          # documentation checks exercise docs._tools
     'non-lowercase-function-name',
     'non-lowercase-parameter-name',
 ]
